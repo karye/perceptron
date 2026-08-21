@@ -185,6 +185,13 @@
   .meter-tick { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; background: var(--text); transform: translateX(-1px); border-radius: 2px; }
   .meter-labels { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-top: 4px; }
 
+  /* Säkerhetsnivå */
+  .threshold-panel { display: none; margin-top: 16px; }
+  .threshold-panel.visible { display: block; }
+  .threshold-label { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+  .threshold-label strong { color: var(--text); }
+  input[type="range"] { width: 100%; accent-color: var(--primary); }
+
   /* Kontroller */
   .controls { margin-top: 16px; }
   .row { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -308,6 +315,11 @@
             </div>
             <div class="meter-labels"><span id="meterLabelB">K</span><span id="meterLabelA">B</span></div>
           </div>
+          <div class="threshold-panel" id="thresholdPanel">
+            <label class="threshold-label" for="thresholdRange">Säkerhetsnivå <strong id="thresholdValue">40 %</strong></label>
+            <input type="range" id="thresholdRange" min="0" max="100" value="40" step="5">
+            <p class="hint">Hur säker ska den vara innan den säger ”jag vet”?</p>
+          </div>
         </div>
       </div>
 
@@ -383,6 +395,9 @@
   var meterLabelB = document.getElementById("meterLabelB");
   var meterPanelEl = document.getElementById("meterPanel");
   var meterFillEl = document.getElementById("meterFill");
+  var thresholdPanelEl = document.getElementById("thresholdPanel");
+  var thresholdRangeEl = document.getElementById("thresholdRange");
+  var thresholdValueEl = document.getElementById("thresholdValue");
   var btnA = document.getElementById("btnA");
   var btnB = document.getElementById("btnB");
   var btnClear1 = document.getElementById("btnClear1");
@@ -708,6 +723,7 @@
     meterLabelA.textContent = letters.a;
     meterLabelB.textContent = letters.b;
     meterPanelEl.classList.toggle("visible", inTest);
+    thresholdPanelEl.classList.toggle("visible", inTest);
 
     renderSteps();
     renderDetectors();
@@ -794,6 +810,11 @@
   btnMore.addEventListener("click", addMore);
   btnRestart.addEventListener("click", restart);
   btnNew.addEventListener("click", newMission);
+  thresholdRangeEl.addEventListener("input", function () {
+    CONF = thresholdRangeEl.value / 100;
+    thresholdValueEl.textContent = thresholdRangeEl.value + " %";
+    updatePrediction();
+  });
 
   // Init
   pickLetters();
