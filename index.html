@@ -363,6 +363,9 @@
   // Två perceptroner (en per bokstav)
   var pA = { w: new Array(CELLS).fill(0), b: 0 };
   var pB = { w: new Array(CELLS).fill(0), b: 0 };
+  var strengthA = 1;
+  var strengthB = 1;
+  var CONF = 0.4;
 
   // DOM
   var gridEl = document.getElementById("grid");
@@ -521,6 +524,18 @@
     return sumOf(pA, inputs) >= sumOf(pB, inputs) ? letters.a : letters.b;
   }
 
+  function avgSum(p, examples) {
+    if (examples.length === 0) return 1;
+    var s = 0;
+    for (var i = 0; i < examples.length; i++) s += sumOf(p, examples[i]);
+    return s / examples.length;
+  }
+
+  function computeStrengths() {
+    strengthA = Math.max(avgSum(pA, examplesA), 0.05);
+    strengthB = Math.max(avgSum(pB, examplesB), 0.05);
+  }
+
   function computeScore() {
     var correct = 0;
     for (var i = 0; i < TEST_PER_CLASS; i++) {
@@ -581,11 +596,9 @@
     var outA = activate(pA, gridState);
     var outB = activate(pB, gridState);
     if (outA === outB) { meterFillEl.style.width = "0"; return; }
-    var sA = sumOf(pA, gridState);
-    var sB = sumOf(pB, gridState);
-    var denom = Math.abs(sA) + Math.abs(sB);
-    if (denom === 0) { meterFillEl.style.width = "0"; return; }
-    var frac = Math.max(-1, Math.min(1, (sA - sB) / denom));
+    var normA = sumOf(pA, gridState) / strengthA;
+    var normB = sumOf(pB, gridState) / strengthB;
+    var frac = Math.max(-1, Math.min(1, (normA - normB) / 2));
     var half = Math.abs(frac) * 50;
     meterFillEl.classList.toggle("pos", frac >= 0);
     meterFillEl.classList.toggle("neg", frac < 0);
@@ -623,17 +636,21 @@
     if (!any) {
       setPrediction("", "");
     } else {
-      var outA = activate(pA, gridState);
-      var outB = activate(pB, gridState);
-      if (outA === 1 && outB === 0) {
-        setPrediction("Jag tror det är ett " + letters.a + " ✓", "yes");
-      } else if (outB === 1 && outA === 0) {
-        setPrediction("Jag tror det är ett " + letters.b + " ✓", "yes");
-      } else if (outA === 0 && outB === 0) {
-        setPrediction("Jag tror inte det är " + letters.a + " eller " + letters.b, "uncertain");
-      } else {
-        setPrediction("Jag är osäker på vad det här är", "uncertain");
-      }
+      var sA = sumOf(pA, gridState);
+      var sB = sumOf(pB, gridState);
+      var outA = sA >= 0;
+      var outB = sB >= 0;
+      var confA = outA && !outB && (sA / strengthA) >= CONF;
+      var confB = outB && !outA && (sB / strengthB) >= CONF;
+      var weakA = outA && !outB && !confA;
+      var weakB = outB && !outA && !confB;
+
+      if (confA) setPrediction("Jag tror det är ett " + letters.a + " ✓", "yes");
+      else if (confB) setPrediction("Jag tror det är ett " + letters.b + " ✓", "yes");
+      else if (weakA) setPrediction("Det kanske är ett " + letters.a + " …", "uncertain");
+      else if (weakB) setPrediction("Det kanske är ett " + letters.b + " …", "uncertain");
+      else if (!outA && !outB) setPrediction("Jag tror inte det är " + letters.a + " eller " + letters.b, "uncertain");
+      else setPrediction("Jag är osäker på vad det här är", "uncertain");
     }
     renderMeter();
   }
@@ -725,6 +742,7 @@
     btnTest.disabled = true;
     setTimeout(function () {
       train();
+      computeStrengths();
       lastScore = computeScore();
       if (bestScore === null || lastScore > bestScore) bestScore = lastScore;
       mode = "test";
