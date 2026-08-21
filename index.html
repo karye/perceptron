@@ -226,15 +226,22 @@
   .prediction {
     display: none;
     margin-top: 16px;
-    padding: 16px;
+    padding: 20px;
     border-radius: 12px;
-    font-size: 1.2rem;
-    font-weight: 700;
+    font-size: 1.35rem;
+    font-weight: 800;
     text-align: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
   }
   .prediction.visible { display: block; }
   .prediction.yes { background: var(--success-bg); color: #15803d; border: 1px solid var(--success-border); }
   .prediction.uncertain { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+  .prediction.pop { animation: pop 0.32s ease; }
+  @keyframes pop {
+    0% { transform: scale(0.9); opacity: 0; }
+    60% { transform: scale(1.05); }
+    100% { transform: scale(1); opacity: 1; }
+  }
 
   /* Poäng */
   .score {
@@ -591,26 +598,41 @@
     }
   }
 
+  var lastPredictionText = "";
+
+  function setPrediction(text, stateClass) {
+    var changed = text !== lastPredictionText;
+    lastPredictionText = text;
+    if (!text) {
+      predictionEl.className = "prediction";
+      predictionEl.textContent = "";
+      return;
+    }
+    predictionEl.textContent = text;
+    predictionEl.className = "prediction visible " + stateClass;
+    if (changed) {
+      predictionEl.classList.remove("pop");
+      void predictionEl.offsetWidth;
+      predictionEl.classList.add("pop");
+    }
+  }
+
   function updatePrediction() {
-    if (mode !== "test") { predictionEl.className = "prediction"; return; }
+    if (mode !== "test") { setPrediction("", ""); return; }
     var any = gridState.some(function (v) { return v === 1; });
     if (!any) {
-      predictionEl.className = "prediction";
+      setPrediction("", "");
     } else {
       var outA = activate(pA, gridState);
       var outB = activate(pB, gridState);
       if (outA === 1 && outB === 0) {
-        predictionEl.textContent = "Jag tror det är ett " + letters.a + " ✓";
-        predictionEl.className = "prediction visible yes";
+        setPrediction("Jag tror det är ett " + letters.a + " ✓", "yes");
       } else if (outB === 1 && outA === 0) {
-        predictionEl.textContent = "Jag tror det är ett " + letters.b + " ✓";
-        predictionEl.className = "prediction visible yes";
+        setPrediction("Jag tror det är ett " + letters.b + " ✓", "yes");
       } else if (outA === 0 && outB === 0) {
-        predictionEl.textContent = "Jag tror inte det är " + letters.a + " eller " + letters.b;
-        predictionEl.className = "prediction visible uncertain";
+        setPrediction("Jag tror inte det är " + letters.a + " eller " + letters.b, "uncertain");
       } else {
-        predictionEl.textContent = "Jag är osäker på vad det här är";
-        predictionEl.className = "prediction visible uncertain";
+        setPrediction("Jag är osäker på vad det här är", "uncertain");
       }
     }
     renderMeter();
