@@ -216,6 +216,13 @@
     cursor: pointer;
   }
   .more:hover { background: #e0e7ff; }
+
+  .footer {
+    margin-top: 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
 </style>
 </head>
 <body>
@@ -270,6 +277,8 @@
 
       <div class="prediction" id="prediction"></div>
     </div>
+
+    <footer class="footer" id="footerStamp"></footer>
   </div>
 
 <script>
@@ -620,6 +629,13 @@
 
   setStep(0);
   renderMemory();
+
+  // Sidfot: visa senaste ändringsdatum
+  var footerEl = document.getElementById("footerStamp");
+  var lastMod = new Date(document.lastModified);
+  footerEl.textContent = isNaN(lastMod.getTime())
+    ? "Senast uppdaterad: " + document.lastModified
+    : "Senast uppdaterad: " + lastMod.toLocaleString("sv-SE", { dateStyle: "medium", timeStyle: "short" });
 })();
 </script>
 </body>
