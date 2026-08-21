@@ -443,6 +443,26 @@
     }
   }
 
+  function renderMemory() {
+    var maxScore = 0;
+    var score = new Array(CELLS).fill(0);
+    for (var i = 0; i < CELLS; i++) {
+      var aCount = 0, jCount = 0;
+      for (var k = 0; k < aExamples.length; k++) if (aExamples[k][i]) aCount++;
+      for (var m = 0; m < junkExamples.length; m++) if (junkExamples[m][i]) jCount++;
+      score[i] = aCount - jCount;
+      if (Math.abs(score[i]) > maxScore) maxScore = Math.abs(score[i]);
+    }
+    for (var i = 0; i < CELLS; i++) {
+      var bg = "#fff";
+      if (maxScore > 0 && score[i] !== 0) {
+        var t = 0.2 + 0.8 * (Math.abs(score[i]) / maxScore);
+        bg = score[i] > 0 ? "rgba(34, 197, 94, " + t.toFixed(2) + ")" : "rgba(239, 68, 68, " + t.toFixed(2) + ")";
+      }
+      wCells[i].style.backgroundColor = bg;
+    }
+  }
+
   function renderMeter() {
     if (mode !== "test") return;
     var any = gridState.some(function (v) { return v === 1; });
@@ -491,6 +511,7 @@
       return;
     }
     aExamples.push(gridState.slice());
+    renderMemory();
     updateCounters();
     setStep(1);
     btnJunk.disabled = false;
@@ -508,6 +529,7 @@
       return;
     }
     junkExamples.push(gridState.slice());
+    renderMemory();
     updateCounters();
     setStep(2);
     btnTest.disabled = false;
@@ -543,7 +565,7 @@
     weights = new Array(CELLS).fill(0);
     bias = 0;
     mode = "collectA";
-    renderWeights();
+    renderMemory();
     meterPanelEl.classList.remove("visible");
     meterFillEl.style.width = "0";
     predictionEl.className = "prediction";
@@ -567,7 +589,7 @@
     setStep(0);
     clearGrid();
     predictionEl.className = "prediction";
-    renderWeights();
+    renderMemory();
     meterPanelEl.classList.remove("visible");
     meterFillEl.style.width = "0";
     btnA.disabled = false;
@@ -588,7 +610,7 @@
   btnMore.addEventListener("click", addMore);
 
   setStep(0);
-  renderWeights();
+  renderMemory();
 })();
 </script>
 </body>
