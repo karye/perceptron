@@ -320,7 +320,11 @@
     if (!cell) return;
     e.preventDefault();
     isDrawing = true;
-    drawValue = e.button === 2 ? 0 : 1;
+    if (e.button === 2) {
+      drawValue = 0;
+    } else {
+      drawValue = cell.classList.contains("active") ? 0 : 1;
+    }
     paint(cell, drawValue);
   });
 
