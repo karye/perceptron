@@ -182,21 +182,30 @@
   .prediction.yes { background: var(--success-bg); color: #15803d; border: 1px solid var(--success-border); }
   .prediction.no { background: var(--danger-bg); color: #b91c1c; border: 1px solid var(--danger-border); }
 
-  .restart {
+  .restart-row {
     display: none;
-    margin: 16px auto 0;
+    margin-top: 16px;
+  }
+  .restart-row.visible {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .restart-row button { flex: 0 0 auto; min-width: 0; }
+
+  .restart {
     background: none;
     border: none;
     color: var(--primary);
     text-decoration: underline;
     cursor: pointer;
     font-size: 0.9rem;
+    padding: 8px 4px;
   }
-  .restart.visible { display: block; }
 
   .more {
-    display: none;
-    margin: 16px auto 0;
     background: #eef2ff;
     color: var(--primary);
     border: none;
@@ -207,7 +216,6 @@
     cursor: pointer;
   }
   .more:hover { background: #e0e7ff; }
-  .more.visible { display: block; }
 </style>
 </head>
 <body>
@@ -253,11 +261,14 @@
         <button class="btn-success" id="btnTest" disabled>Kör testläge</button>
       </div>
 
+      <div class="restart-row" id="restartRow">
+        <button class="more" id="btnMore">Lägg till fler exempel</button>
+        <button class="restart" id="btnRestart">Börja om</button>
+      </div>
+
       <div class="status" id="status">Börja med att rita ett stort A i rutnätet. Klicka sedan på ”Lär in A”.</div>
 
       <div class="prediction" id="prediction"></div>
-      <button class="more" id="btnMore">Lägg till fler exempel</button>
-      <button class="restart" id="btnRestart">Börja om</button>
     </div>
   </div>
 
@@ -289,6 +300,7 @@
   var btnTest = document.getElementById("btnTest");
   var btnRestart = document.getElementById("btnRestart");
   var btnMore = document.getElementById("btnMore");
+  var restartRow = document.getElementById("restartRow");
   var stepEls = Array.prototype.slice.call(document.querySelectorAll(".step"));
   var cells = [];
   var wCells = [];
@@ -553,8 +565,7 @@
       meterPanelEl.classList.add("visible");
       setStep(4);
       btnClear.disabled = false;
-      btnRestart.classList.add("visible");
-      btnMore.classList.add("visible");
+      restartRow.classList.add("visible");
       clearGrid();
       setStatus("Klart! Rita nu ett nytt A (gärna lite slarvigare) och se vad maskinen tror.");
       updatePrediction();
@@ -573,8 +584,7 @@
     btnJunk.disabled = false;
     btnTest.disabled = false;
     btnClear.disabled = false;
-    btnMore.classList.remove("visible");
-    btnRestart.classList.remove("visible");
+    restartRow.classList.remove("visible");
     clearGrid();
     setStep(2);
     setStatus("Du har " + aExamples.length + " A-exempel och " + junkExamples.length + " skräp-exempel. Rita fler (A eller skräp) och spara dem. Klicka sedan på ”Kör testläge” för att träna om på allt.");
@@ -596,8 +606,7 @@
     btnJunk.disabled = true;
     btnTest.disabled = true;
     btnClear.disabled = false;
-    btnRestart.classList.remove("visible");
-    btnMore.classList.remove("visible");
+    restartRow.classList.remove("visible");
     updateCounters();
     setStatus("Börja med att rita ett stort A i rutnätet. Klicka sedan på ”Lär in A”.");
   }
