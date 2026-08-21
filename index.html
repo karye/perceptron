@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Perceptron – lär en maskin att känna igen A</title>
+<title>Perceptron – träna en maskin att skilja två bokstäver</title>
 <style>
   :root {
     --bg: #f4f6fb;
@@ -12,18 +12,19 @@
     --muted: #6b7280;
     --primary: #4f46e5;
     --primary-dark: #4338ca;
+    --primary-bg: #eef2ff;
+    --primary-border: #c7d2fe;
     --success: #16a34a;
     --success-bg: #f0fdf4;
     --success-border: #bbf7d0;
     --danger: #dc2626;
-    --danger-bg: #fef2f2;
-    --danger-border: #fecaca;
     --border: #e5e7eb;
     --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
     --radius: 16px;
   }
 
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
 
   body {
     margin: 0;
@@ -34,10 +35,7 @@
     line-height: 1.5;
   }
 
-  .app {
-    max-width: 760px;
-    margin: 0 auto;
-  }
+  .app { max-width: 760px; margin: 0 auto; }
 
   header { text-align: center; margin-bottom: 20px; }
   header h1 { margin: 0 0 4px; font-size: 1.6rem; }
@@ -49,6 +47,46 @@
     box-shadow: var(--shadow);
     padding: 20px;
     margin-bottom: 16px;
+  }
+
+  /* Uppdrag */
+  .mission {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    background: var(--primary-bg);
+    border: 1px solid var(--primary-border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    color: #3730a3;
+    font-size: 0.95rem;
+  }
+  .mission .letters { display: inline-flex; align-items: center; gap: 6px; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+  .link {
+    flex: 0 0 auto;
+    min-width: 0;
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--primary);
+    text-decoration: underline;
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 4px;
   }
 
   /* Stegindikator */
@@ -82,6 +120,23 @@
   .step.current { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); }
   .step.current .num { background: var(--primary); color: #fff; }
 
+  /* Arbetsyta med två paneler */
+  .workspace { display: flex; gap: 16px; align-items: flex-start; }
+  .workspace > .draw-panel, .workspace > .perceptron-panel { flex: 1 1 0; min-width: 0; }
+  @media (max-width: 560px) {
+    .workspace { flex-direction: column; }
+    .workspace > .draw-panel, .workspace > .perceptron-panel { flex: 1 1 auto; width: 100%; }
+  }
+  .panel-title {
+    margin: 0 0 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: center;
+  }
+
   /* Rutnät */
   .grid {
     display: grid;
@@ -103,27 +158,23 @@
   }
   .cell.active { background: #111827; }
 
+  .grid.mini { gap: 2px; padding: 4px; border-radius: 8px; }
+  .wcell { background: #fff; border-radius: 3px; transition: background 0.2s; }
+
   .hint { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); text-align: center; }
 
-  /* Arbetsyta med två paneler */
-  .workspace { display: flex; gap: 16px; align-items: flex-start; }
-  .workspace > .draw-panel, .workspace > .perceptron-panel { flex: 1 1 0; min-width: 0; }
-  @media (max-width: 520px) {
-    .workspace { flex-direction: column; }
-    .workspace > .draw-panel, .workspace > .perceptron-panel { flex: 1 1 auto; width: 100%; }
-  }
-  .panel-title {
-    margin: 0 0 8px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    color: var(--muted);
+  /* Detektorer */
+  .detectors { display: flex; gap: 10px; }
+  .detector { flex: 1 1 0; min-width: 0; }
+  .det-label {
     text-align: center;
+    font-weight: 800;
+    font-size: 1.1rem;
+    margin-bottom: 4px;
+    color: var(--text);
   }
-  .wcell { background: #fff; border-radius: 4px; transition: background 0.2s; }
 
-  /* Likhetsmätare */
+  /* Vem-vinner-mätare */
   .meter-panel { display: none; margin-top: 16px; }
   .meter-panel.visible { display: block; }
   .meter-head { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-align: center; }
@@ -132,13 +183,15 @@
   .meter-fill.pos { background: var(--success); }
   .meter-fill.neg { background: var(--danger); }
   .meter-tick { position: absolute; top: -3px; bottom: -3px; left: 50%; width: 2px; background: var(--text); transform: translateX(-1px); border-radius: 2px; }
-  .meter-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+  .meter-labels { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-top: 4px; }
 
-  /* Knappar */
-  .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  /* Kontroller */
+  .controls { margin-top: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .row + .row { margin-top: 10px; }
   button {
     flex: 1 1 auto;
-    min-width: 120px;
+    min-width: 110px;
     border: none;
     border-radius: 10px;
     padding: 12px 16px;
@@ -151,16 +204,17 @@
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn-primary { background: var(--primary); color: #fff; }
   .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
-  .btn-secondary { background: #eef2ff; color: var(--primary); }
+  .btn-secondary { background: var(--primary-bg); color: var(--primary); }
   .btn-secondary:hover:not(:disabled) { background: #e0e7ff; }
   .btn-neutral { background: #f3f4f6; color: var(--text); }
   .btn-neutral:hover:not(:disabled) { background: #e5e7eb; }
   .btn-success { background: var(--success); color: #fff; }
   .btn-success:hover:not(:disabled) { background: #15803d; }
+  .btn-big { width: 100%; margin-top: 10px; padding: 14px 16px; font-size: 1.05rem; }
 
   /* Statuspanel */
   .status {
-    background: #eef2ff;
+    background: var(--primary-bg);
     border-radius: 12px;
     padding: 14px 16px;
     margin-top: 16px;
@@ -180,64 +234,43 @@
   }
   .prediction.visible { display: block; }
   .prediction.yes { background: var(--success-bg); color: #15803d; border: 1px solid var(--success-border); }
-  .prediction.no { background: var(--danger-bg); color: #b91c1c; border: 1px solid var(--danger-border); }
 
-  .restart-row {
+  /* Poäng */
+  .score {
     display: none;
     margin-top: 16px;
-  }
-  .restart-row.visible {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .restart-row button { flex: 0 0 auto; min-width: 0; }
-
-  .restart {
-    background: none;
-    border: none;
-    color: var(--primary);
-    text-decoration: underline;
-    cursor: pointer;
-    font-size: 0.9rem;
-    padding: 8px 4px;
-  }
-
-  .more {
-    background: #eef2ff;
-    color: var(--primary);
-    border: none;
-    border-radius: 10px;
-    padding: 10px 18px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .more:hover { background: #e0e7ff; }
-
-  .footer {
-    margin-top: 16px;
+    background: var(--success-bg);
+    border: 1px solid var(--success-border);
+    border-radius: 12px;
+    padding: 14px 16px;
     text-align: center;
-    color: var(--muted);
-    font-size: 0.8rem;
   }
+  .score-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .score-value { font-size: 1.4rem; font-weight: 800; color: #15803d; }
+  .score-row.small { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+  .score-hint { margin: 8px 0 0; font-size: 0.85rem; color: #166534; }
+
+  .footer { margin-top: 16px; text-align: center; color: var(--muted); font-size: 0.8rem; }
 </style>
 </head>
 <body>
   <div class="app">
     <header>
       <h1>Perceptron</h1>
-      <p>Lär en maskin att känna igen bokstaven A</p>
+      <p>Träna en maskin att skilja mellan två bokstäver</p>
     </header>
 
     <div class="card">
+      <div class="mission">
+        <span>Ditt uppdrag: träna perceptronen att skilja mellan</span>
+        <span class="letters"><strong class="chip" id="chipA">B</strong> och <strong class="chip" id="chipB">K</strong></span>
+        <button class="link" id="btnNew">Nytt uppdrag</button>
+      </div>
+
       <div class="steps" id="steps">
-        <div class="step" data-step="1"><span class="num">1</span> Rita ett A</div>
-        <div class="step" data-step="2"><span class="num">2</span> Rita skräp</div>
-        <div class="step" data-step="3"><span class="num">3</span> Träna</div>
-        <div class="step" data-step="4"><span class="num">4</span> Testa</div>
+        <div class="step" data-step="1"><span class="num">1</span> Träna</div>
+        <div class="step" data-step="2"><span class="num">2</span> Testa</div>
+        <div class="step" data-step="3"><span class="num">3</span> Träna igen</div>
       </div>
 
       <div class="workspace">
@@ -247,35 +280,50 @@
           <p class="hint">Dra med musen eller fingret för att rita. Högerklicka och dra för att sudda.</p>
         </div>
         <div class="perceptron-panel">
-          <h2 class="panel-title">Perceptronens minne</h2>
-          <div class="grid" id="weightGrid" aria-label="Perceptronens vikter"></div>
-          <p class="hint">Grönt = röstar på A · Rött = röstar emot A</p>
+          <h2 class="panel-title">Perceptronerna</h2>
+          <div class="detectors">
+            <div class="detector">
+              <div class="det-label" id="detLabelA">B</div>
+              <div class="grid mini" id="gridDetA" aria-label="Detektor A"></div>
+            </div>
+            <div class="detector">
+              <div class="det-label" id="detLabelB">K</div>
+              <div class="grid mini" id="gridDetB" aria-label="Detektor B"></div>
+            </div>
+          </div>
+          <p class="hint">Grönt = röstar på sin bokstav · Rött = röstar emot</p>
           <div class="meter-panel" id="meterPanel">
-            <div class="meter-head">Likhet med A</div>
+            <div class="meter-head">Vem vinner?</div>
             <div class="meter-track">
               <div class="meter-fill" id="meterFill"></div>
               <div class="meter-tick"></div>
             </div>
-            <div class="meter-labels"><span>inte A</span><span>A</span></div>
+            <div class="meter-labels"><span id="meterLabelB">K</span><span id="meterLabelA">B</span></div>
           </div>
         </div>
       </div>
 
-      <div class="buttons">
-        <button class="btn-primary" id="btnA">Lär in A</button>
-        <button class="btn-secondary" id="btnJunk" disabled>Lär in skräp</button>
-        <button class="btn-neutral" id="btnClear">Rensa</button>
-        <button class="btn-success" id="btnTest" disabled>Kör testläge</button>
+      <div class="controls">
+        <div class="row" id="learnRow">
+          <button class="btn-primary" id="btnA">Lär in B</button>
+          <button class="btn-secondary" id="btnB">Lär in K</button>
+          <button class="btn-neutral" id="btnClear1">Rensa</button>
+        </div>
+        <button class="btn-success btn-big" id="btnTest" disabled>Kör testläge</button>
+        <div class="row" id="testRow" hidden>
+          <button class="btn-neutral" id="btnClear2">Rensa</button>
+          <button class="btn-secondary" id="btnMore">Lägg till fler exempel</button>
+          <button class="btn-neutral" id="btnRestart">Börja om</button>
+        </div>
       </div>
 
-      <div class="restart-row" id="restartRow">
-        <button class="more" id="btnMore">Lägg till fler exempel</button>
-        <button class="restart" id="btnRestart">Börja om</button>
-      </div>
-
-      <div class="status" id="status">Börja med att rita ett stort A i rutnätet. Klicka sedan på ”Lär in A”.</div>
-
+      <div class="status" id="status"></div>
       <div class="prediction" id="prediction"></div>
+      <div class="score" id="scorePanel">
+        <div class="score-row"><span>Poäng</span><strong class="score-value" id="scoreValue">–</strong></div>
+        <div class="score-row small"><span>Bästa poäng</span><span id="bestValue">–</span></div>
+        <p class="score-hint" id="scoreHint"></p>
+      </div>
     </div>
 
     <footer class="footer" id="footerStamp"></footer>
@@ -285,39 +333,62 @@
 (function () {
   "use strict";
 
+  // Konfiguration
   var SIZE = 8;
   var CELLS = SIZE * SIZE;
   var LEARNING_RATE = 0.1;
   var EPOCHS = 1000;
-  var NOISE_RATE = 0.08;
+  var TRAIN_NOISE = 0.08;
+  var TEST_NOISE = 0.25;
   var VARIANTS_PER_CLASS = 50;
+  var TEST_PER_CLASS = 10;
 
-  var weights = new Array(CELLS).fill(0);
-  var bias = 0;
-
+  // Tillstånd
+  var letters = { a: "B", b: "K" };
+  var examplesA = [];
+  var examplesB = [];
+  var mode = "learn"; // learn | test
+  var lastScore = null;
+  var bestScore = null;
   var gridState = new Array(CELLS).fill(0);
-  var aExamples = [];
-  var junkExamples = [];
-  var mode = "collectA"; // collectA | collectJunk | test
 
+  // Två perceptroner (en per bokstav)
+  var pA = { w: new Array(CELLS).fill(0), b: 0 };
+  var pB = { w: new Array(CELLS).fill(0), b: 0 };
+
+  // DOM
   var gridEl = document.getElementById("grid");
   var statusEl = document.getElementById("status");
   var predictionEl = document.getElementById("prediction");
-  var btnA = document.getElementById("btnA");
-  var btnJunk = document.getElementById("btnJunk");
-  var btnClear = document.getElementById("btnClear");
-  var btnTest = document.getElementById("btnTest");
-  var btnRestart = document.getElementById("btnRestart");
-  var btnMore = document.getElementById("btnMore");
-  var restartRow = document.getElementById("restartRow");
-  var stepEls = Array.prototype.slice.call(document.querySelectorAll(".step"));
-  var cells = [];
-  var wCells = [];
-  var weightGridEl = document.getElementById("weightGrid");
+  var scorePanelEl = document.getElementById("scorePanel");
+  var scoreValueEl = document.getElementById("scoreValue");
+  var bestValueEl = document.getElementById("bestValue");
+  var scoreHintEl = document.getElementById("scoreHint");
+  var chipA = document.getElementById("chipA");
+  var chipB = document.getElementById("chipB");
+  var detLabelA = document.getElementById("detLabelA");
+  var detLabelB = document.getElementById("detLabelB");
+  var meterLabelA = document.getElementById("meterLabelA");
+  var meterLabelB = document.getElementById("meterLabelB");
   var meterPanelEl = document.getElementById("meterPanel");
   var meterFillEl = document.getElementById("meterFill");
+  var btnA = document.getElementById("btnA");
+  var btnB = document.getElementById("btnB");
+  var btnClear1 = document.getElementById("btnClear1");
+  var btnClear2 = document.getElementById("btnClear2");
+  var btnTest = document.getElementById("btnTest");
+  var btnMore = document.getElementById("btnMore");
+  var btnRestart = document.getElementById("btnRestart");
+  var btnNew = document.getElementById("btnNew");
+  var learnRow = document.getElementById("learnRow");
+  var testRow = document.getElementById("testRow");
+  var stepEls = Array.prototype.slice.call(document.querySelectorAll(".step"));
 
-  // Bygg rutnätet dynamiskt
+  var cells = [];
+  var cellsDetA = [];
+  var cellsDetB = [];
+
+  // Bygg ritrutnätet
   for (var i = 0; i < CELLS; i++) {
     var cell = document.createElement("div");
     cell.className = "cell";
@@ -326,13 +397,27 @@
     cells.push(cell);
   }
 
-  // Bygg vikt-kartan dynamiskt
-  for (var w = 0; w < CELLS; w++) {
-    var wcell = document.createElement("div");
-    wcell.className = "wcell";
-    weightGridEl.appendChild(wcell);
-    wCells.push(wcell);
-  }
+  // Bygg de två detektor-kartorna
+  (function buildDetector(el, arr) {
+    for (var j = 0; j < CELLS; j++) {
+      var w = document.createElement("div");
+      w.className = "wcell";
+      el.appendChild(w);
+      arr.push(w);
+    }
+  })(document.getElementById("gridDetA"), cellsDetA);
+  (function buildDetector(el, arr) {
+    for (var j = 0; j < CELLS; j++) {
+      var w = document.createElement("div");
+      w.className = "wcell";
+      el.appendChild(w);
+      arr.push(w);
+    }
+  })(document.getElementById("gridDetB"), cellsDetB);
+
+  // ---- Ritning ----
+  var isDrawing = false;
+  var drawValue = 1;
 
   function paint(cell, value) {
     var i = Number(cell.dataset.index);
@@ -349,138 +434,135 @@
     if (mode === "test") updatePrediction();
   }
 
-  // Rita med mus/finger (vänster = rita, höger = sudda)
-  var isDrawing = false;
-  var drawValue = 1;
-
   gridEl.addEventListener("pointerdown", function (e) {
     var cell = e.target.closest ? e.target.closest(".cell") : null;
     if (!cell) return;
     e.preventDefault();
     isDrawing = true;
-    if (e.button === 2) {
-      drawValue = 0;
-    } else {
-      drawValue = cell.classList.contains("active") ? 0 : 1;
-    }
+    if (e.button === 2) drawValue = 0;
+    else drawValue = cell.classList.contains("active") ? 0 : 1;
     paint(cell, drawValue);
   });
-
   gridEl.addEventListener("pointerover", function (e) {
     if (!isDrawing) return;
     var cell = e.target.closest ? e.target.closest(".cell") : null;
     if (cell) paint(cell, drawValue);
   });
-
   window.addEventListener("pointerup", function () { isDrawing = false; });
   gridEl.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
-  // Perceptronlogik
-  function activate(inputs) {
-    var sum = bias;
-    for (var i = 0; i < CELLS; i++) sum += weights[i] * inputs[i];
-    return sum >= 0 ? 1 : 0;
+  // ---- Perceptronkärna ----
+  function sumOf(p, inputs) {
+    var s = p.b;
+    for (var i = 0; i < CELLS; i++) s += p.w[i] * inputs[i];
+    return s;
   }
+  function activate(p, inputs) { return sumOf(p, inputs) >= 0 ? 1 : 0; }
 
-  function trainStep(inputs, target) {
-    var pred = activate(inputs);
+  function trainStep(p, inputs, target) {
+    var pred = activate(p, inputs);
     if (pred === target) return;
-    var delta = target - pred; // +1 eller -1
-    for (var i = 0; i < CELLS; i++) {
-      weights[i] += LEARNING_RATE * delta * inputs[i];
-    }
-    bias += LEARNING_RATE * delta;
+    var delta = target - pred;
+    for (var i = 0; i < CELLS; i++) p.w[i] += LEARNING_RATE * delta * inputs[i];
+    p.b += LEARNING_RATE * delta;
   }
 
-  // Skapa en brusad variant av en 64-bitarsbild
-  function augment(base) {
-    var variant = base.slice();
-    for (var i = 0; i < CELLS; i++) {
-      if (Math.random() < NOISE_RATE) variant[i] = variant[i] ? 0 : 1;
+  function augment(base, noise) {
+    var v = base.slice();
+    for (var i = 0; i < CELLS; i++) if (Math.random() < noise) v[i] = v[i] ? 0 : 1;
+    return v;
+  }
+
+  function shuffle(d) {
+    for (var j = d.length - 1; j > 0; j--) {
+      var k = Math.floor(Math.random() * (j + 1));
+      var tmp = d[j]; d[j] = d[k]; d[k] = tmp;
     }
-    return variant;
+    return d;
   }
 
   function buildDataset() {
     var dataset = [];
-    var perA = Math.max(1, Math.round(VARIANTS_PER_CLASS / aExamples.length));
-    var perJunk = Math.max(1, Math.round(VARIANTS_PER_CLASS / junkExamples.length));
-    aExamples.forEach(function (ex) {
-      for (var i = 0; i < perA; i++) dataset.push({ input: augment(ex), target: 1 });
+    var perA = Math.max(1, Math.round(VARIANTS_PER_CLASS / examplesA.length));
+    var perB = Math.max(1, Math.round(VARIANTS_PER_CLASS / examplesB.length));
+    examplesA.forEach(function (ex) {
+      for (var i = 0; i < perA; i++) dataset.push({ x: augment(ex, TRAIN_NOISE), isA: true });
     });
-    junkExamples.forEach(function (ex) {
-      for (var i = 0; i < perJunk; i++) dataset.push({ input: augment(ex), target: 0 });
+    examplesB.forEach(function (ex) {
+      for (var i = 0; i < perB; i++) dataset.push({ x: augment(ex, TRAIN_NOISE), isA: false });
     });
-    for (var j = dataset.length - 1; j > 0; j--) {
-      var k = Math.floor(Math.random() * (j + 1));
-      var tmp = dataset[j];
-      dataset[j] = dataset[k];
-      dataset[k] = tmp;
-    }
-    return dataset;
+    return shuffle(dataset);
   }
 
   function train() {
     var dataset = buildDataset();
     for (var epoch = 0; epoch < EPOCHS; epoch++) {
       for (var s = 0; s < dataset.length; s++) {
-        trainStep(dataset[s].input, dataset[s].target);
+        var sample = dataset[s];
+        trainStep(pA, sample.x, sample.isA ? 1 : 0);
+        trainStep(pB, sample.x, sample.isA ? 0 : 1);
       }
     }
   }
 
-  // UI-hjälp
+  function classify(inputs) {
+    var outA = activate(pA, inputs);
+    var outB = activate(pB, inputs);
+    if (outA === 1 && outB === 0) return letters.a;
+    if (outB === 1 && outA === 0) return letters.b;
+    return sumOf(pA, inputs) >= sumOf(pB, inputs) ? letters.a : letters.b;
+  }
+
+  function computeScore() {
+    var correct = 0;
+    for (var i = 0; i < TEST_PER_CLASS; i++) {
+      if (classify(augment(examplesA[i % examplesA.length], TEST_NOISE)) === letters.a) correct++;
+    }
+    for (var j = 0; j < TEST_PER_CLASS; j++) {
+      if (classify(augment(examplesB[j % examplesB.length], TEST_NOISE)) === letters.b) correct++;
+    }
+    return correct;
+  }
+
+  function resetPerceptrons() {
+    pA = { w: new Array(CELLS).fill(0), b: 0 };
+    pB = { w: new Array(CELLS).fill(0), b: 0 };
+  }
+
+  // ---- Rendering ----
   function setStatus(text) { statusEl.textContent = text; }
 
-  function updateCounters() {
-    btnA.textContent = aExamples.length > 0 ? "Lär in A (" + aExamples.length + ")" : "Lär in A";
-    btnJunk.textContent = junkExamples.length > 0 ? "Lär in skräp (" + junkExamples.length + ")" : "Lär in skräp";
-  }
-
-  function setStep(state) {
-    // state: antal avklarade steg (0–4), steg > state är "nästa"
-    stepEls.forEach(function (el, idx) {
-      var n = idx + 1;
-      el.classList.remove("done", "current");
-      if (n <= state) el.classList.add("done");
-      else if (n === state + 1) el.classList.add("current");
-    });
-  }
-
-  function renderWeights() {
+  function renderHeatmap(cellEls, scores) {
     var maxAbs = 0;
     for (var i = 0; i < CELLS; i++) {
-      var a = Math.abs(weights[i]);
+      var a = Math.abs(scores[i]);
       if (a > maxAbs) maxAbs = a;
     }
-    for (var j = 0; j < CELLS; j++) {
-      var w = weights[j];
+    for (var i = 0; i < CELLS; i++) {
       var bg = "#fff";
-      if (maxAbs > 0 && Math.abs(w) > 0) {
-        var t = 0.15 + 0.85 * (Math.abs(w) / maxAbs);
-        bg = w > 0 ? "rgba(34, 197, 94, " + t.toFixed(2) + ")" : "rgba(239, 68, 68, " + t.toFixed(2) + ")";
+      if (maxAbs > 0 && scores[i] !== 0) {
+        var t = 0.15 + 0.85 * (Math.abs(scores[i]) / maxAbs);
+        bg = scores[i] > 0 ? "rgba(34, 197, 94, " + t.toFixed(2) + ")" : "rgba(239, 68, 68, " + t.toFixed(2) + ")";
       }
-      wCells[j].style.backgroundColor = bg;
+      cellEls[i].style.backgroundColor = bg;
     }
   }
 
-  function renderMemory() {
-    var maxScore = 0;
-    var score = new Array(CELLS).fill(0);
-    for (var i = 0; i < CELLS; i++) {
-      var aCount = 0, jCount = 0;
-      for (var k = 0; k < aExamples.length; k++) if (aExamples[k][i]) aCount++;
-      for (var m = 0; m < junkExamples.length; m++) if (junkExamples[m][i]) jCount++;
-      score[i] = aCount - jCount;
-      if (Math.abs(score[i]) > maxScore) maxScore = Math.abs(score[i]);
-    }
-    for (var i = 0; i < CELLS; i++) {
-      var bg = "#fff";
-      if (maxScore > 0 && score[i] !== 0) {
-        var t = 0.2 + 0.8 * (Math.abs(score[i]) / maxScore);
-        bg = score[i] > 0 ? "rgba(34, 197, 94, " + t.toFixed(2) + ")" : "rgba(239, 68, 68, " + t.toFixed(2) + ")";
+  function renderDetectors() {
+    if (mode === "test") {
+      renderHeatmap(cellsDetA, pA.w);
+      renderHeatmap(cellsDetB, pB.w);
+    } else {
+      var score = new Array(CELLS).fill(0);
+      for (var i = 0; i < CELLS; i++) {
+        var a = 0, b = 0;
+        for (var k = 0; k < examplesA.length; k++) if (examplesA[k][i]) a++;
+        for (var m = 0; m < examplesB.length; m++) if (examplesB[m][i]) b++;
+        score[i] = a - b;
       }
-      wCells[i].style.backgroundColor = bg;
+      renderHeatmap(cellsDetA, score);
+      var mirrored = score.map(function (v) { return -v; });
+      renderHeatmap(cellsDetB, mirrored);
     }
   }
 
@@ -488,149 +570,179 @@
     if (mode !== "test") return;
     var any = gridState.some(function (v) { return v === 1; });
     if (!any) { meterFillEl.style.width = "0"; return; }
-    var sum = bias;
-    var sumAbs = Math.abs(bias);
-    for (var i = 0; i < CELLS; i++) {
-      sum += weights[i] * gridState[i];
-      sumAbs += Math.abs(weights[i]);
-    }
-    if (sumAbs === 0) { meterFillEl.style.width = "0"; return; }
-    var frac = Math.max(-1, Math.min(1, sum / sumAbs));
-    var halfPct = Math.abs(frac) * 50;
+    var sA = sumOf(pA, gridState);
+    var sB = sumOf(pB, gridState);
+    var denom = Math.abs(sA) + Math.abs(sB);
+    if (denom === 0) { meterFillEl.style.width = "0"; return; }
+    var frac = Math.max(-1, Math.min(1, (sA - sB) / denom));
+    var half = Math.abs(frac) * 50;
     meterFillEl.classList.toggle("pos", frac >= 0);
     meterFillEl.classList.toggle("neg", frac < 0);
     if (frac >= 0) {
       meterFillEl.style.left = "50%";
-      meterFillEl.style.width = halfPct + "%";
+      meterFillEl.style.width = half + "%";
     } else {
-      meterFillEl.style.left = (50 - halfPct) + "%";
-      meterFillEl.style.width = halfPct + "%";
+      meterFillEl.style.left = (50 - half) + "%";
+      meterFillEl.style.width = half + "%";
     }
   }
 
   function updatePrediction() {
-    if (mode !== "test") return;
+    if (mode !== "test") { predictionEl.className = "prediction"; return; }
     var any = gridState.some(function (v) { return v === 1; });
-    if (any) {
-      var pred = activate(gridState);
-      if (pred === 1) {
-        predictionEl.textContent = "Jag tror det är ett A ✓";
-        predictionEl.className = "prediction visible yes";
-      } else {
-        predictionEl.textContent = "Jag tror inte det är ett A ✗";
-        predictionEl.className = "prediction visible no";
-      }
-    } else {
+    if (!any) {
       predictionEl.className = "prediction";
+    } else {
+      predictionEl.textContent = "Jag tror det är ett " + classify(gridState) + " ✓";
+      predictionEl.className = "prediction visible yes";
     }
     renderMeter();
   }
 
-  function captureA() {
-    if (gridState.every(function (v) { return v === 0; })) {
-      setStatus("Rita först ett A i rutnätet!");
-      return;
-    }
-    aExamples.push(gridState.slice());
-    renderMemory();
-    updateCounters();
-    setStep(1);
-    btnJunk.disabled = false;
-    clearGrid();
-    if (aExamples.length === 1) {
-      setStatus("Snyggt! Rita gärna ett A till (lite annorlunda) och klicka på ”Lär in A” igen – eller rita skräp och klicka på ”Lär in skräp”.");
-    } else {
-      setStatus("Bra, ett A till! (" + aExamples.length + " A totalt.) Rita fler eller gå vidare till skräp.");
-    }
+  function updateScore() {
+    if (mode !== "test") { scorePanelEl.style.display = "none"; return; }
+    scorePanelEl.style.display = "block";
+    scoreValueEl.textContent = (lastScore === null ? "–" : lastScore + " av 20");
+    bestValueEl.textContent = bestScore === null ? "–" : (bestScore + " av 20");
+    if (lastScore >= 18) scoreHintEl.textContent = "Mycket bra! Försök lura den i rutan ovan.";
+    else if (lastScore >= 14) scoreHintEl.textContent = "Bra! Fler exempel kan göra den ännu säkrare.";
+    else scoreHintEl.textContent = "Lägg till fler exempel och testa igen för högre poäng.";
   }
 
-  function captureJunk() {
+  function defaultStatus() {
+    if (mode === "test") {
+      return "Rita en form så gissar maskinen om det är " + letters.a + " eller " + letters.b + ".";
+    }
+    if (examplesA.length === 0) return "Rita bokstaven " + letters.a + " och klicka på ”Lär in " + letters.a + "”.";
+    if (examplesB.length === 0) return "Bra! Rita nu bokstaven " + letters.b + " och klicka på ”Lär in " + letters.b + "”.";
+    if (bestScore !== null) {
+      return "Du har " + examplesA.length + " " + letters.a + " och " + examplesB.length + " " + letters.b + ". Lägg till fler och testa igen för att slå ditt rekord.";
+    }
+    return "Du har " + examplesA.length + " " + letters.a + " och " + examplesB.length + " " + letters.b + ". Klicka på ”Kör testläge” för att träna.";
+  }
+
+  function renderSteps() {
+    var current;
+    if (mode === "test") current = 2;
+    else if (bestScore !== null) current = 3;
+    else current = 1;
+    stepEls.forEach(function (el, idx) {
+      var n = idx + 1;
+      el.classList.remove("done", "current");
+      if (n < current) el.classList.add("done");
+      else if (n === current) el.classList.add("current");
+    });
+  }
+
+  function render() {
+    var inTest = mode === "test";
+
+    learnRow.hidden = inTest;
+    btnTest.hidden = inTest;
+    testRow.hidden = !inTest;
+
+    btnA.textContent = "Lär in " + letters.a + (examplesA.length ? " (" + examplesA.length + ")" : "");
+    btnB.textContent = "Lär in " + letters.b + (examplesB.length ? " (" + examplesB.length + ")" : "");
+    btnTest.disabled = !(examplesA.length >= 1 && examplesB.length >= 1);
+
+    chipA.textContent = letters.a;
+    chipB.textContent = letters.b;
+    detLabelA.textContent = letters.a;
+    detLabelB.textContent = letters.b;
+    meterLabelA.textContent = letters.a;
+    meterLabelB.textContent = letters.b;
+    meterPanelEl.classList.toggle("visible", inTest);
+
+    renderSteps();
+    renderDetectors();
+    setStatus(defaultStatus());
+    updatePrediction();
+    updateScore();
+  }
+
+  // ---- Åtgärder ----
+  function captureA() {
     if (gridState.every(function (v) { return v === 0; })) {
-      setStatus("Rita först en form (skräp) i rutnätet!");
+      setStatus("Rita först bokstaven " + letters.a + " i rutnätet!");
       return;
     }
-    junkExamples.push(gridState.slice());
-    renderMemory();
-    updateCounters();
-    setStep(2);
-    btnTest.disabled = false;
+    examplesA.push(gridState.slice());
     clearGrid();
-    setStatus("Perfekt! Nu har maskinen " + aExamples.length + " A-exempel och " + junkExamples.length + " skräp-exempel. Klicka på ”Kör testläge” så tränar den i bakgrunden.");
+    render();
+  }
+
+  function captureB() {
+    if (gridState.every(function (v) { return v === 0; })) {
+      setStatus("Rita först bokstaven " + letters.b + " i rutnätet!");
+      return;
+    }
+    examplesB.push(gridState.slice());
+    clearGrid();
+    render();
   }
 
   function runTest() {
+    setStatus("Tränar perceptronerna på dina exempel …");
     btnTest.disabled = true;
-    btnA.disabled = true;
-    btnJunk.disabled = true;
-    btnClear.disabled = true;
-    setStep(3);
-    setStatus("Tränar … maskinen skapar brusade bilder av dina " + aExamples.length + " A och " + junkExamples.length + " skräp, och justerar sina 64 vikter.");
-
-    // Låt statusmeddelandet ritas innan träningen körs
     setTimeout(function () {
       train();
-      renderWeights();
+      lastScore = computeScore();
+      if (bestScore === null || lastScore > bestScore) bestScore = lastScore;
       mode = "test";
-      meterPanelEl.classList.add("visible");
-      setStep(4);
-      btnClear.disabled = false;
-      restartRow.classList.add("visible");
       clearGrid();
-      setStatus("Klart! Rita nu ett nytt A (gärna lite slarvigare) och se vad maskinen tror.");
-      updatePrediction();
+      render();
+      setStatus("Klart! Rita en form och se om maskinen gissar rätt.");
     }, 60);
   }
 
   function addMore() {
-    weights = new Array(CELLS).fill(0);
-    bias = 0;
-    mode = "collectA";
-    renderMemory();
-    meterPanelEl.classList.remove("visible");
-    meterFillEl.style.width = "0";
-    predictionEl.className = "prediction";
-    btnA.disabled = false;
-    btnJunk.disabled = false;
-    btnTest.disabled = false;
-    btnClear.disabled = false;
-    restartRow.classList.remove("visible");
+    resetPerceptrons();
+    mode = "learn";
+    lastScore = null;
     clearGrid();
-    setStep(2);
-    setStatus("Du har " + aExamples.length + " A-exempel och " + junkExamples.length + " skräp-exempel. Rita fler (A eller skräp) och spara dem. Klicka sedan på ”Kör testläge” för att träna om på allt.");
+    render();
+    setStatus("Bra! Lägg till fler exempel (av " + letters.a + " eller " + letters.b + ") och testa igen.");
   }
 
   function restart() {
-    weights = new Array(CELLS).fill(0);
-    bias = 0;
-    aExamples = [];
-    junkExamples = [];
-    mode = "collectA";
-    setStep(0);
+    resetPerceptrons();
+    examplesA = [];
+    examplesB = [];
+    lastScore = null;
+    bestScore = null;
+    mode = "learn";
     clearGrid();
-    predictionEl.className = "prediction";
-    renderMemory();
-    meterPanelEl.classList.remove("visible");
-    meterFillEl.style.width = "0";
-    btnA.disabled = false;
-    btnJunk.disabled = true;
-    btnTest.disabled = true;
-    btnClear.disabled = false;
-    restartRow.classList.remove("visible");
-    updateCounters();
-    setStatus("Börja med att rita ett stort A i rutnätet. Klicka sedan på ”Lär in A”.");
+    render();
+  }
+
+  function pickLetters() {
+    var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    var a = alphabet[Math.floor(Math.random() * 26)];
+    var b = alphabet[Math.floor(Math.random() * 26)];
+    while (b === a) b = alphabet[Math.floor(Math.random() * 26)];
+    letters.a = a;
+    letters.b = b;
+  }
+
+  function newMission() {
+    pickLetters();
+    restart();
   }
 
   btnA.addEventListener("click", captureA);
-  btnJunk.addEventListener("click", captureJunk);
-  btnClear.addEventListener("click", clearGrid);
+  btnB.addEventListener("click", captureB);
+  btnClear1.addEventListener("click", clearGrid);
+  btnClear2.addEventListener("click", clearGrid);
   btnTest.addEventListener("click", runTest);
-  btnRestart.addEventListener("click", restart);
   btnMore.addEventListener("click", addMore);
+  btnRestart.addEventListener("click", restart);
+  btnNew.addEventListener("click", newMission);
 
-  setStep(0);
-  renderMemory();
+  // Init
+  pickLetters();
+  restart();
 
-  // Sidfot: visa senaste ändringsdatum
+  // Sidfot: senaste ändringsdatum
   var footerEl = document.getElementById("footerStamp");
   var lastMod = new Date(document.lastModified);
   footerEl.textContent = isNaN(lastMod.getTime())
