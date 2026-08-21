@@ -260,8 +260,8 @@
   var bias = 0;
 
   var gridState = new Array(CELLS).fill(0);
-  var letterA = null;
-  var junk = null;
+  var aExamples = [];
+  var junkExamples = [];
   var mode = "collectA"; // collectA | collectJunk | test
 
   var gridEl = document.getElementById("grid");
@@ -365,10 +365,14 @@
 
   function buildDataset() {
     var dataset = [];
-    for (var i = 0; i < VARIANTS_PER_CLASS; i++) {
-      dataset.push({ input: augment(letterA), target: 1 });
-      dataset.push({ input: augment(junk), target: 0 });
-    }
+    var perA = Math.max(1, Math.round(VARIANTS_PER_CLASS / aExamples.length));
+    var perJunk = Math.max(1, Math.round(VARIANTS_PER_CLASS / junkExamples.length));
+    aExamples.forEach(function (ex) {
+      for (var i = 0; i < perA; i++) dataset.push({ input: augment(ex), target: 1 });
+    });
+    junkExamples.forEach(function (ex) {
+      for (var i = 0; i < perJunk; i++) dataset.push({ input: augment(ex), target: 0 });
+    });
     for (var j = dataset.length - 1; j > 0; j--) {
       var k = Math.floor(Math.random() * (j + 1));
       var tmp = dataset[j];
@@ -389,6 +393,11 @@
 
   // UI-hjälp
   function setStatus(text) { statusEl.textContent = text; }
+
+  function updateCounters() {
+    btnA.textContent = aExamples.length > 0 ? "Lär in A (" + aExamples.length + ")" : "Lär in A";
+    btnJunk.textContent = junkExamples.length > 0 ? "Lär in skräp (" + junkExamples.length + ")" : "Lär in skräp";
+  }
 
   function setStep(state) {
     // state: antal avklarade steg (0–4), steg > state är "nästa"
@@ -464,11 +473,16 @@
       setStatus("Rita först ett A i rutnätet!");
       return;
     }
-    letterA = gridState.slice();
+    aExamples.push(gridState.slice());
+    updateCounters();
     setStep(1);
     btnJunk.disabled = false;
     clearGrid();
-    setStatus("Snyggt! Rita nu en slumpmässig form (skräp, gärna något som inte liknar ett A) och klicka på ”Lär in skräp”.");
+    if (aExamples.length === 1) {
+      setStatus("Snyggt! Rita gärna ett A till (lite annorlunda) och klicka på ”Lär in A” igen – eller rita skräp och klicka på ”Lär in skräp”.");
+    } else {
+      setStatus("Bra, ett A till! (" + aExamples.length + " A totalt.) Rita fler eller gå vidare till skräp.");
+    }
   }
 
   function captureJunk() {
@@ -476,11 +490,12 @@
       setStatus("Rita först en form (skräp) i rutnätet!");
       return;
     }
-    junk = gridState.slice();
+    junkExamples.push(gridState.slice());
+    updateCounters();
     setStep(2);
     btnTest.disabled = false;
     clearGrid();
-    setStatus("Perfekt! Nu har maskinen två exempel. Klicka på ”Kör testläge” så tränar den i bakgrunden.");
+    setStatus("Perfekt! Nu har maskinen " + aExamples.length + " A-exempel och " + junkExamples.length + " skräp-exempel. Klicka på ”Kör testläge” så tränar den i bakgrunden.");
   }
 
   function runTest() {
@@ -489,7 +504,7 @@
     btnJunk.disabled = true;
     btnClear.disabled = true;
     setStep(3);
-    setStatus("Tränar … maskinen skapar 100 brusade bilder och justerar sina 64 vikter.");
+    setStatus("Tränar … maskinen skapar brusade bilder av dina " + aExamples.length + " A och " + junkExamples.length + " skräp, och justerar sina 64 vikter.");
 
     // Låt statusmeddelandet ritas innan träningen körs
     setTimeout(function () {
@@ -509,8 +524,8 @@
   function restart() {
     weights = new Array(CELLS).fill(0);
     bias = 0;
-    letterA = null;
-    junk = null;
+    aExamples = [];
+    junkExamples = [];
     mode = "collectA";
     setStep(0);
     clearGrid();
@@ -523,6 +538,7 @@
     btnTest.disabled = true;
     btnClear.disabled = false;
     btnRestart.classList.remove("visible");
+    updateCounters();
     setStatus("Börja med att rita ett stort A i rutnätet. Klicka sedan på ”Lär in A”.");
   }
 
