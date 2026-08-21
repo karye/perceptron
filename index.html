@@ -121,7 +121,7 @@
     color: var(--muted);
     text-align: center;
   }
-  .wcell { background: #eef0f3; border-radius: 4px; transition: background 0.2s; }
+  .wcell { background: #fff; border-radius: 4px; transition: background 0.2s; }
 
   /* Likhetsmätare */
   .meter-panel { display: none; margin-top: 16px; }
@@ -193,6 +193,21 @@
     font-size: 0.9rem;
   }
   .restart.visible { display: block; }
+
+  .more {
+    display: none;
+    margin: 16px auto 0;
+    background: #eef2ff;
+    color: var(--primary);
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .more:hover { background: #e0e7ff; }
+  .more.visible { display: block; }
 </style>
 </head>
 <body>
@@ -241,6 +256,7 @@
       <div class="status" id="status">Börja med att rita ett stort A i rutnätet. Klicka sedan på ”Lär in A”.</div>
 
       <div class="prediction" id="prediction"></div>
+      <button class="more" id="btnMore">Lägg till fler exempel</button>
       <button class="restart" id="btnRestart">Börja om</button>
     </div>
   </div>
@@ -272,6 +288,7 @@
   var btnClear = document.getElementById("btnClear");
   var btnTest = document.getElementById("btnTest");
   var btnRestart = document.getElementById("btnRestart");
+  var btnMore = document.getElementById("btnMore");
   var stepEls = Array.prototype.slice.call(document.querySelectorAll(".step"));
   var cells = [];
   var wCells = [];
@@ -417,7 +434,7 @@
     }
     for (var j = 0; j < CELLS; j++) {
       var w = weights[j];
-      var bg = "#eef0f3";
+      var bg = "#fff";
       if (maxAbs > 0 && Math.abs(w) > 0) {
         var t = 0.15 + 0.85 * (Math.abs(w) / maxAbs);
         bg = w > 0 ? "rgba(34, 197, 94, " + t.toFixed(2) + ")" : "rgba(239, 68, 68, " + t.toFixed(2) + ")";
@@ -515,10 +532,30 @@
       setStep(4);
       btnClear.disabled = false;
       btnRestart.classList.add("visible");
+      btnMore.classList.add("visible");
       clearGrid();
       setStatus("Klart! Rita nu ett nytt A (gärna lite slarvigare) och se vad maskinen tror.");
       updatePrediction();
     }, 60);
+  }
+
+  function addMore() {
+    weights = new Array(CELLS).fill(0);
+    bias = 0;
+    mode = "collectA";
+    renderWeights();
+    meterPanelEl.classList.remove("visible");
+    meterFillEl.style.width = "0";
+    predictionEl.className = "prediction";
+    btnA.disabled = false;
+    btnJunk.disabled = false;
+    btnTest.disabled = false;
+    btnClear.disabled = false;
+    btnMore.classList.remove("visible");
+    btnRestart.classList.remove("visible");
+    clearGrid();
+    setStep(2);
+    setStatus("Du har " + aExamples.length + " A-exempel och " + junkExamples.length + " skräp-exempel. Rita fler (A eller skräp) och spara dem. Klicka sedan på ”Kör testläge” för att träna om på allt.");
   }
 
   function restart() {
@@ -538,6 +575,7 @@
     btnTest.disabled = true;
     btnClear.disabled = false;
     btnRestart.classList.remove("visible");
+    btnMore.classList.remove("visible");
     updateCounters();
     setStatus("Börja med att rita ett stort A i rutnätet. Klicka sedan på ”Lär in A”.");
   }
@@ -547,6 +585,7 @@
   btnClear.addEventListener("click", clearGrid);
   btnTest.addEventListener("click", runTest);
   btnRestart.addEventListener("click", restart);
+  btnMore.addEventListener("click", addMore);
 
   setStep(0);
   renderWeights();
